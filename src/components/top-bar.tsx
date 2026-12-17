@@ -9,31 +9,42 @@ export function TopBar() {
   return (
     <header className="sticky top-0 z-20 border-b border-line/80 bg-surface/85 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 items-center gap-3">
           <span
             aria-hidden="true"
-            className="grid h-9 w-9 place-items-center rounded-xl bg-accent text-sm font-bold text-white dark:text-zinc-950"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent text-sm font-bold text-white dark:text-zinc-950"
           >
             Tb
           </span>
-          <div>
+          <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">
               Taskboard
             </p>
-            <h1 className="text-lg font-semibold tracking-tight">Operations</h1>
+            <h1 className="truncate text-lg font-semibold tracking-tight">Operations</h1>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <p className="text-sm text-zinc-500 dark:text-zinc-400" id="role-label">
-            Viewing as{" "}
-            <span className="font-semibold text-foreground">{role}</span>
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
+          <div
+            className="flex min-w-0 max-w-full items-center gap-2 rounded-full border border-line bg-surface-muted py-1 pr-3 pl-1"
+            id="role-label"
+          >
+            <span
+              aria-hidden="true"
+              className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-accent text-xs font-bold text-white dark:text-zinc-950"
+            >
+              {role.slice(0, 1)}
+            </span>
+            <p className="min-w-0 truncate text-sm text-zinc-500 dark:text-zinc-400">
+              Logged in as{" "}
+              <span className="font-semibold text-foreground">{role}</span>
+            </p>
             <span className="sr-only">
               {isAdmin
                 ? "You can create, update, and delete tasks."
                 : "You can view, search, and filter tasks only."}
             </span>
-          </p>
+          </div>
           <div
             role="radiogroup"
             aria-labelledby="role-label"

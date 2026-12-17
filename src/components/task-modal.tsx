@@ -88,7 +88,7 @@ export function TaskModal({
   }
 
   const fieldClass =
-    "rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm outline-none transition placeholder:text-zinc-400 focus:border-accent focus:ring-4 focus:ring-accent/15";
+    "min-w-0 w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm outline-none transition placeholder:text-zinc-400 focus:border-accent focus:ring-4 focus:ring-accent/15";
 
   return (
     <dialog
@@ -110,12 +110,12 @@ export function TaskModal({
       >
         <div
           role="document"
-          className="w-full max-w-md rounded-3xl border border-line bg-surface p-5 text-foreground shadow-[0_24px_80px_rgb(18_17_14/0.28)] sm:p-6"
+          className="w-full max-w-md min-w-0 overflow-hidden rounded-3xl border border-line bg-surface p-5 text-foreground shadow-[0_24px_80px_rgb(18_17_14/0.28)] sm:p-6"
           onMouseDown={(event) => event.stopPropagation()}
         >
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <div className="flex items-start justify-between gap-4">
-              <div>
+              <div className="min-w-0">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">
                   {isEdit ? "Update" : "Create"}
                 </p>

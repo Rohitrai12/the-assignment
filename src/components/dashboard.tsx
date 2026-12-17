@@ -8,6 +8,51 @@ import { useRole } from "./role-provider";
 
 type StatusFilter = Status | "All";
 type PriorityFilter = Priority | "All";
+type SortId =
+  | "updated-desc"
+  | "updated-asc"
+  | "priority-desc"
+  | "priority-asc"
+  | "title-asc"
+  | "title-desc"
+  | "status-asc";
+
+const SORT_OPTIONS: { id: SortId; label: string }[] = [
+  { id: "updated-desc", label: "Newest updated" },
+  { id: "updated-asc", label: "Oldest updated" },
+  { id: "priority-desc", label: "Priority: High → Low" },
+  { id: "priority-asc", label: "Priority: Low → High" },
+  { id: "title-asc", label: "Title A–Z" },
+  { id: "title-desc", label: "Title Z–A" },
+  { id: "status-asc", label: "Status: Todo → Done" },
+];
+
+const PRIORITY_RANK: Record<Priority, number> = { Low: 0, Medium: 1, High: 2 };
+const STATUS_RANK: Record<Status, number> = { Todo: 0, "In Progress": 1, Done: 2 };
+
+function sortTasks(tasks: Task[], sort: SortId): Task[] {
+  const ranked = [...tasks];
+  ranked.sort((a, b) => {
+    switch (sort) {
+      case "updated-asc":
+        return new Date(a.updatedAt).getTime() - new Date(b.updatedAt).getTime();
+      case "priority-desc":
+        return PRIORITY_RANK[b.priority] - PRIORITY_RANK[a.priority];
+      case "priority-asc":
+        return PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority];
+      case "title-asc":
+        return a.title.localeCompare(b.title);
+      case "title-desc":
+        return b.title.localeCompare(a.title);
+      case "status-asc":
+        return STATUS_RANK[a.status] - STATUS_RANK[b.status];
+      case "updated-desc":
+      default:
+        return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
+    }
+  });
+  return ranked;
+}
 
 export function Dashboard({ initialTasks }: { initialTasks: Task[] }) {
   const { role, isAdmin } = useRole();
@@ -16,6 +61,7 @@ export function Dashboard({ initialTasks }: { initialTasks: Task[] }) {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("All");
   const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>("All");
+  const [sort, setSort] = useState<SortId>("updated-desc");
   const [modalOpen, setModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [modalBusy, setModalBusy] = useState(false);
@@ -44,7 +90,7 @@ export function Dashboard({ initialTasks }: { initialTasks: Task[] }) {
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    return tasks.filter((task) => {
+    const next = tasks.filter((task) => {
       const matchesQuery =
         !needle ||
         task.title.toLowerCase().includes(needle) ||
@@ -54,7 +100,8 @@ export function Dashboard({ initialTasks }: { initialTasks: Task[] }) {
         priorityFilter === "All" || task.priority === priorityFilter;
       return matchesQuery && matchesStatus && matchesPriority;
     });
-  }, [tasks, query, statusFilter, priorityFilter]);
+    return sortTasks(next, sort);
+  }, [tasks, query, statusFilter, priorityFilter, sort]);
 
   const counts = useMemo(
     () => ({
@@ -215,33 +262,55 @@ export function Dashboard({ initialTasks }: { initialTasks: Task[] }) {
           options={["All", ...STATUSES]}
           onChange={setStatusFilter}
         />
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <FilterGroup
             legend="Priority"
             value={priorityFilter}
             options={["All", ...PRIORITIES]}
             onChange={setPriorityFilter}
           />
-          {filtersActive ? (
-            <button
-              type="button"
-              onClick={() => {
-                setQuery("");
-                setStatusFilter("All");
-                setPriorityFilter("All");
-              }}
-              className="self-start text-sm font-medium text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-              Clear filters
-            </button>
-          ) : null}
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex min-w-[12.5rem] flex-col gap-2">
+              <label
+                htmlFor="task-sort"
+                className="text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-500"
+              >
+                Sort
+              </label>
+              <select
+                id="task-sort"
+                value={sort}
+                onChange={(event) => setSort(event.target.value as SortId)}
+                className="rounded-full border border-line bg-background px-3 py-1.5 text-sm outline-none transition focus:border-accent focus:ring-4 focus:ring-accent/15"
+              >
+                {SORT_OPTIONS.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {filtersActive ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  setStatusFilter("All");
+                  setPriorityFilter("All");
+                }}
+                className="self-end pb-1.5 text-sm font-medium text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                Clear filters
+              </button>
+            ) : null}
+          </div>
         </div>
       </section>
 
       {notice ? (
         <p
           role="status"
-          className="rounded-2xl border border-line bg-accent-soft px-4 py-3 text-sm text-foreground"
+          className="wrap-anywhere rounded-2xl border border-line bg-accent-soft px-4 py-3 text-sm text-foreground"
         >
           {notice}
         </p>
@@ -372,14 +441,16 @@ function TaskCard({
       }`}
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-base font-semibold tracking-tight">{task.title}</h2>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-start gap-2">
+            <h2 className="min-w-0 max-w-full wrap-anywhere text-base font-semibold tracking-tight">
+              {task.title}
+            </h2>
             <PriorityBadge priority={task.priority} />
             <StatusBadge status={task.status} />
           </div>
           {task.description ? (
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+            <p className="mt-2 max-w-3xl wrap-anywhere text-sm leading-6 text-zinc-600 dark:text-zinc-400">
               {task.description}
             </p>
           ) : null}
